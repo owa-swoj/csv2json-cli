@@ -29,12 +29,17 @@ class SqliteStore:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         return sqlite3.connect(self.path)
 
-    def replace(self, rows: Sequence[dict[str, str]]) -> int:
+    def columns_for(self, rows: Sequence[dict[str, str]]) -> list[str]:
+        """Validate and return the column order taken from the first row."""
         if not rows:
             raise ValueError("no rows to store")
         columns = list(rows[0].keys())
         for name in columns:
             quote_identifier(name)
+        return columns
+
+    def replace(self, rows: Sequence[dict[str, str]]) -> int:
+        columns = self.columns_for(rows)
         column_sql = ", ".join(quote_identifier(name) + " TEXT NOT NULL" for name in columns)
         insert_sql = (
             f"INSERT INTO {self.table_sql} ("
